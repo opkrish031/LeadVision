@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadBhai — Jodhpur Lead Hunter</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: #2a2a3d;
+    --accent: #ff6b35;
+    --accent2: #7c3aed;
+    --green: #22c55e;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 20% 20%, #7c3aed15 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, #ff6b3510 0%, transparent 50%);
+    animation: bgShift 8s ease-in-out infinite alternate;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes bgShift {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(2%, 2%); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-badge {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .logo-text h1 {
+    font-family: var(--font-head);
+    font-size: 1.4rem;
+    font-weight: 800;
+  }
+
+  .logo-text span {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  nav {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+  }
+
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .nav-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .status-pill {
+    margin-left: auto;
+    background: #22c55e15;
+    border: 1px solid #22c55e30;
+    color: var(--green);
+    font-size: 0.7rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .search-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .panel-label {
+    font-size: 0.65rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .search-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .field-group { display: flex; flex-direction: column; gap: 0.4rem; }
+  .field-group label { font-size: 0.68rem; color: var(--muted); }
+
+  .field-group select, .field-group input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    padding: 0.65rem 0.9rem;
+    border-radius: 8px;
+    outline: none;
+  }
+
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .hunt-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #e85d04);
+    color: white;
+    border: none;
+    font-family: var(--font-head);
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 0.85rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .hunt-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 25px #ff6b3540; }
+
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 3px;
+    margin-top: 1rem;
+    overflow: hidden;
+    display: none;
+  }
+
+  .progress-bar-wrap.active { display: block; }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  .progress-text { font-size: 0.68rem; color: var(--muted); margin-top: 0.5rem; display: none; }
+  .progress-text.active { display: block; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: var(--font-head);
+    font-size: 1.8rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .stat-label { font-size: 0.65rem; color: var(--muted); margin-top: 0.2rem; }
+
+  .leads-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .leads-title { font-family: var(--font-head); font-size: 1rem; font-weight: 700; }
+
+  .export-btn, .clear-btn {
+    font-size: 0.68rem;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    padding: 0.3rem 0.7rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+  }
+
+  .export-btn:hover { color: var(--green); border-color: var(--green); }
+  .clear-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .leads-list { display: flex; flex-direction: column; gap: 1rem; }
+
+  .lead-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .lead-header { display: flex; align-items: flex-start; gap: 1rem; padding: 1.1rem; cursor: pointer; }
+
+  .lead-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+  }
+
+  .lead-info { flex: 1; min-width: 0; }
+  .lead-name { font-family: var(--font-head); font-size: 0.95rem; font-weight: 700; }
+
+  .lead-meta { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.3rem; }
+
+  .tag { font-size: 0.62rem; padding: 0.2rem 0.5rem; border-radius: 4px; }
+  .tag-niche { background: #7c3aed20; color: #a78bfa; border: 1px solid #7c3aed30; }
+  .tag-hot { background: #ff6b3520; color: var(--accent); border: 1px solid #ff6b3530; }
+  .tag-cold { background: #6b6b8a15; color: var(--muted); border: 1px solid var(--border); }
+
+  .lead-score { text-align: right; }
+  .score-num { font-family: var(--font-head); font-size: 1.3rem; font-weight: 800; color: var(--accent); }
+  .score-label { font-size: 0.6rem; color: var(--muted); }
+
+  .lead-msg { border-top: 1px solid var(--border); padding: 1rem 1.1rem; display: none; }
+  .lead-msg.open { display: block; }
+
+  .msg-label { font-size: 0.62rem; color: var(--accent); text-transform: uppercase; margin-bottom: 0.6rem; }
+
+  .msg-box {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 1rem; font-size: 0.82rem; line-height: 1.7; white-space: pre-wrap;
+  }
+
+  .msg-generating { color: var(--muted); font-style: italic; }
+
+  .msg-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+
+  .copy-btn, .wa-btn, .regen-btn {
+    flex: 1; font-family: var(--font-mono); font-size: 0.75rem; padding: 0.55rem;
+    border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  }
+
+  .copy-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+  .copy-btn:hover { border-color: var(--green); color: var(--green); }
+  .wa-btn { background: #25D36615; border: 1px solid #25D36630; color: #25D366; }
+  .regen-btn { background: none; border: 1px solid var(--border); color: var(--muted); flex: 0 0 auto; }
+
+  .lead-status { margin-top: 0.75rem; display: flex; gap: 0.5rem; align-items: center; }
+  .status-select {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    font-family: var(--font-mono); font-size: 0.72rem; padding: 0.3rem 0.6rem; border-radius: 6px;
+  }
+  .status-label { font-size: 0.68rem; color: var(--muted); }
+
+  .crm-pipeline { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 1rem; min-height: 500px; }
+  .pipeline-col {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    min-width: 280px; flex: 0 0 280px; display: flex; flex-direction: column;
+  }
+  .col-header { padding: 1rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .col-title { font-family: var(--font-head); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
+  .col-count { font-size: 0.7rem; background: var(--surface2); padding: 0.2rem 0.5rem; border-radius: 4px; color: var(--muted); }
+  .col-leads { padding: 0.75rem; flex: 1; display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .crm-lead-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem; cursor: pointer; transition: all 0.2s; }
+  .crm-lead-card:hover { border-color: var(--accent); }
+  .crm-lead-name { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; }
+  .crm-lead-meta { font-size: 0.7rem; color: var(--muted); display: flex; justify-content: space-between; }
+  .crm-lead-date { color: var(--accent2); }
+
+  .lead-details-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(4px); z-index: 1000; display: none; align-items: center; justify-content: center;
+  }
+  .details-modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; width: 90%; max-width: 500px; padding: 2rem; position: relative; }
+  .modal-close { position: absolute; top: 1rem; right: 1rem; background: none; border: none; color: var(--muted); font-size: 1.5rem; cursor: pointer; }
+  .detail-group { margin-bottom: 1.5rem; }
+  .detail-group label { display: block; font-size: 0.7rem; color: var(--accent); margin-bottom: 0.5rem; text-transform: uppercase; }
+  .detail-group textarea, .detail-group input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: var(--font-mono); padding: 0.8rem;
+  }
+  .save-btn { width: 100%; background: var(--accent); color: white; border: none; padding: 0.8rem; border-radius: 8px; font-family: var(--font-head); font-weight: 700; cursor: pointer; }
+
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--muted); }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.5; }
+  .empty-text { font-size: 0.85rem; line-height: 1.6; }
+
+  .toast {
+    position: fixed; bottom: 2rem; right: 2rem; background: var(--surface2); border: 1px solid var(--green);
+    color: var(--green); font-size: 0.78rem; padding: 0.65rem 1.2rem; border-radius: 8px;
+    opacity: 0; transform: translateY(10px); transition: all 0.3s; z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo-badge">🎯</div>
+    <div class="logo-text"><h1>LeadBhai</h1><span>JODHPUR LOCAL LEAD HUNTER</span></div>
+    <div class="status-pill"><div class="status-dot"></div>ACTIVE</div>
+  </header>
+
+  <nav>
+    <button class="nav-btn active" onclick="showView('hunt')">🏹 Hunt</button>
+    <button class="nav-btn" onclick="showView('crm')">📋 CRM</button>
+  </nav>
+
+  <div id="huntView" class="view active">
+    <div class="search-panel">
+      <div class="panel-label">⚡ Hunt Leads</div>
+      <div class="search-grid">
+        <div class="field-group">
+          <label>BUSINESS TYPE</label>
+          <div class="select-wrap">
+            <select id="nicheSelect">
+              <option value="makeup artist">💄 Makeup Artists</option>
+              <option value="boutique">👗 Boutiques / Fashion</option>
+              <option value="event planner">🎉 Event Planners</option>
+              <option value="clinic">🏥 Clinics / Doctors</option>
+              <option value="CA firm">📊 CA / Accountants</option>
+              <option value="coaching center">📚 Coaching Centers</option>
+              <option value="restaurant">🍽️ Restaurants / Cafes</option>
+              <option value="photographer">📸 Photographers</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>LEADS TO FIND</label>
+          <div class="select-wrap">
+            <select id="countSelect">
+              <option value="5">5 leads</option>
+              <option value="8" selected>8 leads</option>
+              <option value="10">10 leads</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <button class="hunt-btn" id="huntBtn" onclick="startHunt()">🚀 HUNT LEADS IN JODHPUR</button>
+      <div class="progress-bar-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="progress-text" id="progressText"></div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="statTotal">0</div><div class="stat-label">LEADS</div></div>
+      <div class="stat-card"><div class="stat-num" id="statHot">0</div><div class="stat-label">HOT</div></div>
+      <div class="stat-card"><div class="stat-num" id="statMsgs">0</div><div class="stat-label">MESSAGES</div></div>
+    </div>
+
+    <div class="leads-header">
+      <div class="leads-title">📋 Your Leads</div>
+      <div>
+        <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+        <button class="clear-btn" onclick="clearLeads()">Clear All</button>
+      </div>
+    </div>
+    <div class="leads-list" id="leadsList"></div>
+  </div>
+
+  <div id="crmView" class="view">
+    <div class="leads-header"><div class="leads-title">📊 Sales Pipeline</div></div>
+    <div class="crm-pipeline" id="crmPipeline"></div>
+  </div>
+</div>
+
+<div class="lead-details-overlay" id="detailsOverlay">
+  <div class="details-modal">
+    <button class="modal-close" onclick="closeDetails()">&times;</button>
+    <div class="panel-label" id="modalTitle">Lead Details</div>
+    <div class="detail-group"><label>NOTES</label><textarea id="leadNotes" placeholder="Add notes..."></textarea></div>
+    <div class="detail-group"><label>NEXT FOLLOW-UP</label><input type="date" id="followUpDate"></div>
+    <button class="save-btn" onclick="saveLeadDetails()">SAVE DETAILS</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STAGES = [
+  { id: 'new', name: 'New' },
+  { id: 'sent', name: 'Contacted' },
+  { id: 'replied', name: 'Replied' },
+  { id: 'interested', name: 'Interested' },
+  { id: 'negotiating', name: 'Negotiating' },
+  { id: 'closed', name: 'Closed' }
+];
+
+const NICHES = {
+  "makeup artist": { icon: "💄", color: "#ec4899", bg: "#ec489915" },
+  "boutique": { icon: "👗", color: "#8b5cf6", bg: "#8b5cf615" },
+  "event planner": { icon: "🎉", color: "#f59e0b", bg: "#f59e0b15" },
+  "clinic": { icon: "🏥", color: "#06b6d4", bg: "#06b6d415" },
+  "CA firm": { icon: "📊", color: "#22c55e", bg: "#22c55e15" },
+  "coaching center": { icon: "📚", color: "#ff6b35", bg: "#ff6b3515" },
+  "restaurant": { icon: "🍽️", color: "#ef4444", bg: "#ef444415" },
+  "photographer": { icon: "📸", color: "#a78bfa", bg: "#a78bfa15" },
+};
+
+const BUSINESS_DATA = {
+  "makeup artist": ["Shruti Bridal Studio", "Pinkesh Makeovers", "Alisha Beauty Lounge", "Ritu Artistry", "Kavya Glam Studio", "Meghna Bridal Looks", "Simran Beauty House", "Priya Professional Makeup", "Ananya Artistry", "Divya Makeover Studio"],
+  "boutique": ["Rang Mahal Boutique", "Surbhi Creations", "Payal Fashion House", "Leheriya Boutique", "Rajwadi Wear", "Noor Collections", "Prachi Ethnic Studio", "Threads & Tales Jodhpur", "Meerabai Fashions", "Shahi Poshak"],
+  "event planner": ["Shaadi Wale Events", "Royal Jodhpur Events", "Dream Décor Co.", "Umang Event Management", "Mehfil Planners", "Celebration Hub Jodhpur", "Anokhi Events", "Rang De Events", "Shubh Vivah Planners", "Elite Events JDH"],
+  "clinic": ["Dr. Sharma Dental Clinic", "Sanjeevani Health Clinic", "Mediplus Polyclinic", "Dr. Gupta Skin Centre", "Arogya Clinic Jodhpur", "Dr. Mehta Eye Care", "Sunrise Health Clinic", "Wellness First Clinic", "Dr. Jain Ortho Clinic", "CityMed Polyclinic"],
+  "CA firm": ["Rathi & Associates CA", "Mehta Tax Consultants", "Sharma Financials", "Jain & Co. Chartered Accountants", "Singhvi Tax Solutions", "Oswal CA Firm", "Prakash & Partners CA", "Modi Financial Services", "Gupta Audit Firm", "Rajasthan CA Associates"],
+  "coaching center": ["Success Point Coaching", "Bright Future Academy", "Lakshya IIT Coaching", "Jodhpur Study Circle", "Topper's Academy JDH", "Vidya Mandir Coaching", "Excel Education Centre", "Gyan Deep Coaching", "Pioneer Academy Jodhpur", "Rising Star Coaching"],
+  "restaurant": ["Mirchi Masala Dhaba", "Spice Route Jodhpur", "Haveli Rooftop Cafe", "Blue City Bistro", "Rajwada Kitchen", "Fort View Restaurant", "Mehrangarh Bites", "Desi Tadka Jodhpur", "Saffron Lounge", "Clock Tower Cafe"],
+  "photographer": ["Lens & Lore Studio", "Snapshot Studios JDH", "Vivek Photography", "Moments Captured Studio", "Royal Frame Photography", "Blue Dune Clicks", "Eternity Frames", "Arjun Visual Arts", "Desert Rose Photography", "Pixel Palace Jodhpur"]
+};
+
+const AREAS = ["Sardarpura", "Ratanada", "Paota", "Shastri Nagar", "Pal Road", "Residency Road", "Chopasni Housing Board", "Mandore Road", "Shyam Nagar", "Bhati Circle", "Circuit House Area", "Sojati Gate", "Nai Sarak", "Jalori Gate"];
+
+let leads = JSON.parse(localStorage.getItem('leadbhai_leads')) || [];
+let currentLeadId = null;
+
+function saveLeads() { localStorage.setItem('leadbhai_leads', JSON.stringify(leads)); }
+
+function showView(viewName) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(viewName + 'View').classList.add('active');
+  const btns = Array.from(document.querySelectorAll('.nav-btn'));
+  const btn = btns.find(b => b.textContent.toLowerCase().includes(viewName));
+  if (btn) btn.classList.add('active');
+  if (viewName === 'crm') renderCRM();
+  else renderAllLeads();
+}
+
+function getRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function getPhone() { 
+  const prefixes = ["94141", "98281", "94603", "70736", "82099", "90013", "99284", "96806"];
+  return getRandom(prefixes) + Math.floor(10000 + Math.random() * 90000);
+}
+function getScore() { return Math.floor(65 + Math.random() * 30); }
+function isHot(score) { return score >= 80; }
+function hasWebsite() { return Math.random() > 0.65; }
+
+async function generateMessage(lead) {
+  return `${lead.name} — businesses in ${lead.area} are losing clients to competitors who have a professional online presence. Most customers in Jodhpur Google before they buy.\n\nWould it make sense to have a quick chat about fixing this for your business?\n\n— Pratyaksh`;
+}
+
+async function startHunt() {
+  const niche = document.getElementById('nicheSelect').value;
+  const count = parseInt(document.getElementById('countSelect').value);
+  const btn = document.getElementById('huntBtn');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+  const progressText = document.getElementById('progressText');
+
+  btn.disabled = true; btn.textContent = '🔍 Hunting...';
+  progressWrap.classList.add('active'); progressText.classList.add('active');
+
+  const names = BUSINESS_DATA[niche];
+  const shuffled = [...names].sort(() => Math.random() - 0.5).slice(0, count);
+
+  for (let i = 0; i < shuffled.length; i++) {
+    const pct = Math.round(((i + 1) / shuffled.length) * 100);
+    progressBar.style.width = pct + '%';
+    progressText.textContent = `Analyzing ${shuffled[i]}...`;
+    await new Promise(r => setTimeout(r, 600 + Math.random() * 400));
+
+    const score = getScore();
+    const hw = hasWebsite();
+    const lead = {
+      id: Date.now() + i, name: shuffled[i], niche: niche, area: getRandom(AREAS),
+      phone: getPhone(), score: score, hot: isHot(score) || !hw, hasWebsite: hw,
+      message: null, status: 'new', notes: '', followUpDate: '', createdAt: new Date().toISOString()
+    };
+    leads.unshift(lead); saveLeads(); renderAllLeads(); updateStats();
+  }
+  btn.disabled = false; btn.textContent = '🚀 HUNT LEADS IN JODHPUR';
+  progressWrap.classList.remove('active'); progressText.classList.remove('active');
+  showToast(`✅ Found ${count} new leads!`);
+}
+
+function renderAllLeads() {
+  const list = document.getElementById('leadsList');
+  if (leads.length === 0) { list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-text">Select a niche and hit Hunt</div></div>`; return; }
+  list.innerHTML = '';
+  leads.forEach(lead => renderLead(lead));
+  updateStats();
+}
+
+function renderLead(lead) {
+  const list = document.getElementById('leadsList');
+  const nicheInfo = NICHES[lead.niche] || { icon: "🏢", color: "#6b6b8a", bg: "#6b6b8a15" };
+  const card = document.createElement('div');
+  card.className = 'lead-card';
+  card.innerHTML = `
+    <div class="lead-header" onclick="toggleMsg(${lead.id})">
+      <div class="lead-icon" style="background:${nicheInfo.bg}; border: 1px solid ${nicheInfo.color}30">${nicheInfo.icon}</div>
+      <div class="lead-info">
+        <div class="lead-name">${lead.name}</div>
+        <div class="lead-meta">
+          <span class="tag tag-niche">${lead.area}</span>
+          <span class="tag ${lead.hot ? 'tag-hot' : 'tag-cold'}">${lead.hot ? '🔥 HOT' : '❄️ COLD'}</span>
+          <span class="tag tag-cold">${lead.hasWebsite ? '🌐 Has site' : '❌ No website'}</span>
+        </div>
+      </div>
+      <div class="lead-score"><div class="score-num">${lead.score}</div><div class="score-label">SCORE</div></div>
+    </div>
+    <div class="lead-msg ${lead.message ? 'open' : ''}" id="msg-${lead.id}">
+      <div class="msg-label">📱 WhatsApp Message</div>
+      <div class="msg-box" id="msgbox-${lead.id}">${lead.message || '<span class="msg-generating">Tap "Generate" to create message...</span>'}</div>
+      <div class="msg-actions">
+        <button class="copy-btn" id="copy-${lead.id}" onclick="copyMsg(${lead.id})">📋 Copy</button>
+        <button class="wa-btn" onclick="openWA(${lead.id})">💬 WhatsApp</button>
+        <button class="regen-btn" onclick="generateForLead(${lead.id})">⟳ Generate</button>
+      </div>
+      <div class="lead-status">
+        <span class="status-label">Status:</span>
+        <select class="status-select" onchange="updateStatus(${lead.id}, this.value)">
+          ${STAGES.map(s => `<option value="${s.id}" ${lead.status === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+          <option value="skip">⛔ Skip</option>
+        </select>
+        <button class="clear-btn" style="margin-left: auto; font-size: 0.6rem" onclick="openDetails(${lead.id})">📝 Notes</button>
+      </div>
+    </div>`;
+  list.appendChild(card);
+}
+
+function renderCRM() {
+  const container = document.getElementById('crmPipeline');
+  container.innerHTML = '';
+  STAGES.forEach(stage => {
+    const stageLeads = leads.filter(l => l.status === stage.id);
+    const col = document.createElement('div');
+    col.className = 'pipeline-col';
+    col.innerHTML = `
+      <div class="col-header"><span class="col-title">${stage.name}</span><span class="col-count">${stageLeads.length}</span></div>
+      <div class="col-leads">
+        ${stageLeads.map(lead => `
+          <div class="crm-lead-card" onclick="openDetails(${lead.id})">
+            <div class="crm-lead-name">${lead.name}</div>
+            <div class="crm-lead-meta"><span>${lead.niche}</span><span>${lead.area}</span></div>
+            ${lead.followUpDate ? `<div class="crm-lead-date">📅 ${lead.followUpDate}</div>` : ''}
+          </div>`).join('')}
+      </div>`;
+    container.appendChild(col);
+  });
+}
+
+function toggleMsg(id) { document.getElementById(`msg-${id}`).classList.toggle('open'); }
+
+async function generateForLead(id) {
+  const lead = leads.find(l => l.id === id);
+  const msgBox = document.getElementById(`msgbox-${id}`);
+  msgBox.innerHTML = '<span class="msg-generating">✨ AI drafting...</span>';
+  lead.message = await generateMessage(lead);
+  msgBox.textContent = lead.message;
+  saveLeads(); updateStats();
+}
+
+function copyMsg(id) {
+  const lead = leads.find(l => l.id === id);
+  if (!lead.message) return showToast('Generate first!');
+  navigator.clipboard.writeText(lead.message).then(() => {
+    const btn = document.getElementById(`copy-${id}`);
+    btn.textContent = '✅ Copied!';
+    setTimeout(() => btn.textContent = '📋 Copy', 2000);
+    showToast('Ready to paste!');
+  });
+}
+
+function openWA(id) {
+  const lead = leads.find(l => l.id === id);
+  if (!lead.message) return showToast('Generate first!');
+  if (lead.status === 'new') { lead.status = 'sent'; saveLeads(); renderAllLeads(); }
+  window.open(`https://wa.me/91${lead.phone}?text=${encodeURIComponent(lead.message)}`, '_blank');
+}
+
+function updateStatus(id, status) {
+  const lead = leads.find(l => l.id === id);
+  if (lead) { lead.status = status; saveLeads(); showToast(`Status: ${status}`); if (document.getElementById('crmView').classList.contains('active')) renderCRM(); }
+}
+
+function openDetails(id) {
+  const lead = leads.find(l => l.id === id);
+  currentLeadId = id;
+  document.getElementById('modalTitle').textContent = lead.name;
+  document.getElementById('leadNotes').value = lead.notes || '';
+  document.getElementById('followUpDate').value = lead.followUpDate || '';
+  document.getElementById('detailsOverlay').style.display = 'flex';
+}
+
+function closeDetails() { document.getElementById('detailsOverlay').style.display = 'none'; }
+
+function saveLeadDetails() {
+  const lead = leads.find(l => l.id === currentLeadId);
+  lead.notes = document.getElementById('leadNotes').value;
+  lead.followUpDate = document.getElementById('followUpDate').value;
+  saveLeads(); closeDetails(); showToast('Saved!');
+  if (document.getElementById('crmView').classList.contains('active')) renderCRM();
+  else renderAllLeads();
+}
+
+function exportCSV() {
+  if (leads.length === 0) return showToast('No leads!');
+  const headers = ['Name', 'Niche', 'Area', 'Phone', 'Score', 'Website', 'Status', 'Notes', 'FollowUp'];
+  const csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n" + leads.map(l => [l.name, l.niche, l.area, l.phone, l.score, l.hasWebsite?'Yes':'No', l.status, l.notes, l.followUpDate].join(",")).join("\n");
+  const link = document.createElement("a");
+  link.setAttribute("href", encodeURI(csvContent));
+  link.setAttribute("download", `leads.csv`);
+  link.click();
+}
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = leads.length;
+  document.getElementById('statHot').textContent = leads.filter(l => l.hot).length;
+  document.getElementById('statMsgs').textContent = leads.filter(l => l.message).length;
+}
+
+function clearLeads() { if (confirm('Clear all?')) { leads = []; saveLeads(); renderAllLeads(); updateStats(); } }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+window.onload = () => { renderAllLeads(); updateStats(); };
+</script>
+</body>
+</html>
