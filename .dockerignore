@@ -1,0 +1,8 @@
+node_modules
+.env
+npm-debug.log
+.git
+.gitignore
+README.md
+leadVision-vision.md
+jodhpur-lead-finder.html
