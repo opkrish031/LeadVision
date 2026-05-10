@@ -1,5 +1,6 @@
 FROM node:20-slim
 
+# Install Chromium and its dependencies
 RUN apt-get update && apt-get install -y \
     chromium \
     fonts-noto-color-emoji \
@@ -21,8 +22,14 @@ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
+
+# Copy package files first for better caching
+COPY package.json package-lock.json* ./
+
+# Using npm install instead of ci to be more resilient to missing lockfiles
+# although we recommend keeping it.
+RUN npm install --omit=dev
+
 COPY . .
 
 EXPOSE 3000
