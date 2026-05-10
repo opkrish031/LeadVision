@@ -1,4 +1,4 @@
-FROM node:20-slim
+FROM node:22-slim
 
 # Install Chromium and its dependencies
 RUN apt-get update && apt-get install -y \
@@ -27,7 +27,6 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 
 # Using npm install instead of ci to be more resilient to missing lockfiles
-# although we recommend keeping it.
 RUN npm install --omit=dev
 
 COPY . .

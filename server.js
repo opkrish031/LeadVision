@@ -7,6 +7,7 @@ const { createClient } = require('@supabase/supabase-js');
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const OpenAI = require('openai');
 const puppeteer = require('puppeteer');
+const ws = require('ws');
 
 dotenv.config();
 
@@ -111,7 +112,8 @@ app.post('/api/hunt', async (req, res) => {
         '--disable-gpu',
         '--no-zygote',
         '--single-process'
-      ]
+      ],
+      protocolTimeout: 30000,
     });
     const page = await browser.newPage();
     await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/119.0.0.0 Safari/537.36');
