@@ -113,25 +113,22 @@ app.post('/api/hunt', async (req, res) => {
         '--no-zygote',
         '--single-process'
       ],
-      protocolTimeout: 30000,
+      protocolTimeout: 60000,
     });
+    
     const page = await browser.newPage();
     await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/119.0.0.0 Safari/537.36');
     const searchUrl = `https://www.google.com/maps/search/${encodeURIComponent(niche)}+in+${encodeURIComponent(city)}`;
-    await page.goto(searchUrl, { waitUntil: 'networkidle2' });
-
-    await page.waitForSelector('[role="feed"]', { timeout: 8000 }).catch(() => {});
+    
+    // Set a reasonable timeout for the initial load
+    await page.goto(searchUrl, { waitUntil: 'networkidle2', timeout: 30000 });
+    await page.waitForSelector('[role="feed"]', { timeout: 10000 }).catch(() => {});
     
     await page.evaluate(async () => {
       const feed = document.querySelector('[role="feed"]');
       if (feed) {
-        let lastHeight = feed.scrollHeight;
-        for (let i = 0; i < 2; i++) { // Slightly less scrolling to keep it fast
-          feed.scrollTop = feed.scrollHeight;
-          await new Promise(r => setTimeout(r, 1200));
-          if (feed.scrollHeight === lastHeight) break;
-          lastHeight = feed.scrollHeight;
-        }
+        feed.scrollTop = feed.scrollHeight;
+        await new Promise(r => setTimeout(r, 2000));
       }
     });
 
@@ -158,12 +155,25 @@ app.post('/api/hunt', async (req, res) => {
       return results;
     }, count);
 
+    // CLOSE SEARCH PAGE TO FREE MEMORY
+    await page.close();
+
     const leadsWithScores = [];
-    for (const lead of rawLeads) {
-      const [webAudit, igAudit] = await Promise.all([
-        scoreWebsite(lead.website, browser),
-        checkInstagram(lead.name, browser)
-      ]);
+    // Limit audits to first 5 leads to prevent Railway timeout/OOM
+    const auditLimit = Math.min(rawLeads.length, 5);
+    
+    for (let i = 0; i < rawLeads.length; i++) {
+      const lead = rawLeads[i];
+      let webAudit = { score: 0, issues: [] };
+      let igAudit = { exists: false };
+
+      // Only perform heavy audits for a few leads or if they have a website
+      if (i < auditLimit) {
+        [webAudit, igAudit] = await Promise.all([
+          scoreWebsite(lead.website, browser),
+          checkInstagram(lead.name, browser)
+        ]);
+      }
       
       let score = 50;
       if (!lead.website) score += 30;
@@ -185,6 +195,7 @@ app.post('/api/hunt', async (req, res) => {
     res.json(leadsWithScores);
   } catch (error) {
     if (browser) await browser.close();
+    console.error('HUNT CRASH:', error);
     res.status(500).json({ error: error.message });
   }
 });

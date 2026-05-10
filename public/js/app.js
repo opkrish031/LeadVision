@@ -136,6 +136,12 @@ async function startHunt() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ niche, city, count })
     });
+    
+    if (!response.ok) {
+      const errData = await response.json();
+      throw new Error(errData.error || 'Server internal error');
+    }
+
     const newLeads = await response.json();
     
     newLeads.forEach(nl => {
@@ -155,7 +161,8 @@ async function startHunt() {
     updateStats();
     showToast(`Intelligence report updated with ${newLeads.length} leads.`);
   } catch (e) {
-    showToast('Network error during scan.');
+    console.error('HUNT ERROR:', e);
+    showToast(`Scan failed: ${e.message}`);
   } finally {
     btn.disabled = false;
     btn.innerHTML = 'Initiate Market Scan';
