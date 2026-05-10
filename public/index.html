@@ -20,13 +20,17 @@
     </div>
     <div class="team-badge">
       <div class="pulse-dot"></div>
-      <span>TEAM ACCESS ACTIVE</span>
+      <span>PRATYAKSH ACCESS ACTIVE</span>
     </div>
   </header>
+
+  <!-- Daily Mission Panel -->
+  <div class="mission-panel" id="dailyMissionBox"></div>
 
   <nav>
     <button class="nav-link active" onclick="showView('hunt')">Target Acquisition</button>
     <button class="nav-link" onclick="showView('crm')">Pipeline Control</button>
+    <button class="nav-link" onclick="showView('analytics')">Market Intelligence</button>
   </nav>
 
   <!-- Hunt View -->
@@ -100,6 +104,11 @@
       <button class="nav-link" style="padding: 0.5rem 1rem; border-color: #ef4444; color: #ef4444;" onclick="clearLeads()">Purge All Pipeline</button>
     </div>
     <div class="pipeline" id="crmPipeline"></div>
+  </div>
+
+  <!-- Analytics View -->
+  <div id="analyticsView" class="view">
+    <!-- Content injected via app.js -->
   </div>
 </div>
 

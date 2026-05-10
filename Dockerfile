@@ -1,29 +1,29 @@
-# Use a Node image with Puppeteer dependencies pre-installed
-FROM ghcr.io/puppeteer/puppeteer:latest
+FROM node:20-slim
 
-# Set working directory
+RUN apt-get update && apt-get install -y \
+    chromium \
+    fonts-noto-color-emoji \
+    libgbm-dev \
+    libnss3 \
+    libatk-bridge2.0-0 \
+    libdrm2 \
+    libxkbcommon0 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxfixes3 \
+    libxrandr2 \
+    libgbm1 \
+    libasound2 \
+    --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
 WORKDIR /app
-
-# Switch to root to fix permissions if needed
-USER root
-
-# Copy package files
 COPY package*.json ./
-
-# Install dependencies
-RUN npm install
-
-# Copy project files
+RUN npm ci --only=production
 COPY . .
 
-# Adjust permissions for the puppeteer user
-RUN chown -R pptruser:pptruser /app
-
-# Switch back to the non-root user provided by the base image
-USER pptruser
-
-# Expose the port leadVision runs on
 EXPOSE 3000
-
-# Start the engine
 CMD ["node", "server.js"]

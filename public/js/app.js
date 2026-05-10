@@ -4,12 +4,30 @@ const STAGES = [
   { id: 'replied', name: 'Active Dialogue' },
   { id: 'interested', name: 'High Intent' },
   { id: 'negotiating', name: 'Negotiation' },
-  { id: 'closed', name: 'Conversion Success' }
+  { id: 'closed', name: 'Conversion Success' },
+  { id: 'referral', name: 'Referral Pipeline' }
 ];
 
 let leads = JSON.parse(localStorage.getItem('leadVision_leads')) || [];
 let currentLeadId = null;
 const API_BASE = '';
+
+async function initLeads() {
+  try {
+    const res = await fetch(`${API_BASE}/api/leads/fetch`);
+    const data = await res.json();
+    if (data.leads && data.leads.length > 0) {
+      leads = data.leads;
+      localStorage.setItem('leadVision_leads', JSON.stringify(leads));
+    } else {
+      leads = JSON.parse(localStorage.getItem('leadVision_leads')) || [];
+    }
+  } catch (e) {
+    leads = JSON.parse(localStorage.getItem('leadVision_leads')) || [];
+  }
+  renderAllLeads();
+  renderDailyMission();
+}
 
 function saveLeads() {
   localStorage.setItem('leadVision_leads', JSON.stringify(leads));
@@ -48,12 +66,59 @@ function showView(viewName) {
   const btn = Array.from(document.querySelectorAll('.nav-link')).find(b => 
     b.textContent.toLowerCase().includes(viewName) || 
     (viewName === 'hunt' && b.textContent.includes('Acquisition')) ||
-    (viewName === 'crm' && b.textContent.includes('Pipeline'))
+    (viewName === 'crm' && b.textContent.includes('Pipeline')) ||
+    (viewName === 'analytics' && b.textContent.includes('Intelligence'))
   );
   if (btn) btn.classList.add('active');
   
   if (viewName === 'crm') renderCRM();
+  else if (viewName === 'analytics') renderAnalytics();
   else renderAllLeads();
+}
+
+async function renderAnalytics() {
+  const container = document.getElementById('analyticsView');
+  container.innerHTML = `<div style="text-align:center; padding: 4rem;"><span class="pulse-dot"></span> CALCULATING MARKET INTELLIGENCE...</div>`;
+  
+  try {
+    const res = await fetch(`${API_BASE}/api/analytics`);
+    const data = await res.json();
+    
+    container.innerHTML = `
+      <div class="stats-row">
+        <div class="stat-card" style="border-color: var(--accent);">
+          <div class="stat-num">${data.styleStats.find(s=>s.name==='question')?.rate || 0}%</div>
+          <div class="stat-label">Style B (Question) Reply Rate</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">${data.styleStats.find(s=>s.name==='observation')?.rate || 0}%</div>
+          <div class="stat-label">Style A (Observation) Reply Rate</div>
+        </div>
+      </div>
+      
+      <div class="leads-header" style="margin-top: 3rem;">
+        <div class="leads-title">Sector Performance Index</div>
+      </div>
+      <div class="analytics-grid">
+        ${data.nicheStats.map(n => `
+          <div class="lead-card" style="padding: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h3 style="text-transform: capitalize; margin: 0;">${n.name}s</h3>
+              <p style="font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); margin-top: 0.5rem;">
+                SENT: ${n.sent} • REPLIED: ${n.replied}
+              </p>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 1.5rem; font-weight: 800; color: ${n.rate > 30 ? '#10b981' : 'var(--accent)'}">${n.rate}%</div>
+              <div style="font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase;">Reply Rate</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } catch (e) {
+    container.innerHTML = `<div style="text-align:center; padding: 4rem;">INTELLIGENCE FEED UNAVAILABLE.</div>`;
+  }
 }
 
 async function startHunt() {
@@ -126,9 +191,12 @@ function renderAllLeads() {
       <div class="messenger" id="msg-${lead.id}">
         <div class="msg-bubble" id="msgbox-${lead.id}">${lead.message || 'Initializing Gemini Intelligence...'}</div>
         <div class="action-row">
-          <button class="btn-ui btn-whatsapp" onclick="openWA('${lead.id}')">📲 Execute Outreach</button>
-          <button class="btn-ui" onclick="openDetails('${lead.id}')">📝 Strategic Profile</button>
-          <button class="btn-ui" style="flex:0; padding: 1rem;" onclick="generateForLead('${lead.id}')">⟳</button>
+          <div style="display:flex; gap: 0.5rem; width: 100%;">
+            <button class="btn-ui btn-whatsapp" style="flex: 2;" onclick="openWA('${lead.id}')">📲 Send A</button>
+            <button class="btn-ui btn-whatsapp" style="flex: 2;" onclick="generateForLead('${lead.id}', 'question')">📲 Send B</button>
+            <button class="btn-ui" style="flex: 1;" onclick="openDetails('${lead.id}')">📝 Info</button>
+            <button class="btn-ui" style="flex:0; padding: 1rem;" onclick="generateForLead('${lead.id}', 'observation')">⟳</button>
+          </div>
         </div>
       </div>
     `;
@@ -137,7 +205,7 @@ function renderAllLeads() {
   updateStats();
 }
 
-async function generateForLead(id) {
+async function generateForLead(id, style = 'observation') {
   const lead = leads.find(l => l.id === id);
   const msgBox = document.getElementById(`msgbox-${id}`);
   if (msgBox) msgBox.textContent = "Synthesizing custom outreach strategy...";
@@ -145,13 +213,17 @@ async function generateForLead(id) {
     const response = await fetch(`${API_BASE}/api/generate-message`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lead })
+      body: JSON.stringify({ lead, style })
     });
     const data = await response.json();
     lead.message = data.message;
     if (msgBox) msgBox.textContent = lead.message;
-    logActivity(id, 'AI generated hyper-personalized outreach draft.');
+    logActivity(id, `AI generated ${style} outreach draft.`);
     saveLeads();
+    
+    if (style === 'question') {
+      openWA(id);
+    }
   } catch (e) { if (msgBox) msgBox.textContent = "Intelligence synthesis failed."; }
 }
 
@@ -173,10 +245,16 @@ function openWA(id) {
   const lead = leads.find(l => l.id === id);
   if (lead.status === 'new') { 
     lead.status = 'sent'; 
-    logActivity(id, 'Outreach executed via WhatsApp.');
+    // Auto follow-up 3 days later
+    const followUp = new Date();
+    followUp.setDate(followUp.getDate() + 3);
+    lead.followUpDate = followUp.toISOString().split('T')[0];
+    logActivity(id, 'Outreach executed. Follow-up set for 3 days.');
   }
   saveLeads();
   window.open(`https://wa.me/91${lead.phone.replace(/\D/g,'')}?text=${encodeURIComponent(lead.message)}`, '_blank');
+  renderAllLeads();
+  renderDailyMission();
 }
 
 function renderCRM() {
@@ -200,6 +278,7 @@ function renderCRM() {
               ${lead.dealValue ? `<div style="margin-top:0.5rem; color:#10b981; font-weight:700; font-size:0.8rem;">₹${parseFloat(lead.dealValue).toLocaleString()}</div>` : ''}
               <div style="margin-top:0.5rem; font-family:var(--font-mono); font-size:0.6rem; color:var(--accent);">${lead.score}% Match Index</div>
             </div>
+            ${lead.status === 'sent' ? `<button class="btn-ui" style="margin-top: 1rem; font-size: 0.6rem; padding: 0.5rem;" onclick="markReplied('${lead.id}')">🎯 Log Response</button>` : ''}
             <button class="delete-lead-btn" onclick="deleteLead('${lead.id}')" title="Remove Lead">&times;</button>
           </div>
         `).join('')}
@@ -236,6 +315,7 @@ function openDetails(id) {
       <div><span style="color:var(--text-muted)">RATING:</span> ${lead.rating} ⭐</div>
       <div><span style="color:var(--text-muted)">REVIEWS:</span> ${lead.reviews}</div>
       <div style="grid-column: span 2;"><span style="color:var(--text-muted)">WEB:</span> ${lead.website ? `<a href="${lead.website}" target="_blank" style="color:var(--accent)">${lead.website}</a>` : 'NOT DETECTED'}</div>
+      ${lead.webIssues ? `<div style="grid-column: span 2; color:#ef4444;"><span style="color:var(--text-muted)">AUDIT:</span> ${lead.webIssues.join(', ')}</div>` : ''}
     </div>
   `;
 
@@ -279,6 +359,7 @@ function saveLeadDetails() {
   saveLeads(); 
   showToast('Strategic data synchronized.');
   renderActivityLog(currentLeadId);
+  renderDailyMission();
 }
 
 function updateLeadStatus() {
@@ -288,9 +369,18 @@ function updateLeadStatus() {
     const stageName = STAGES.find(s => s.id === newStatus).name;
     logActivity(currentLeadId, `Status evolved to: ${stageName}`);
     lead.status = newStatus;
+    
+    // Auto follow-up if sent
+    if (newStatus === 'sent' && !lead.followUpDate) {
+      const followUp = new Date();
+      followUp.setDate(followUp.getDate() + 3);
+      lead.followUpDate = followUp.toISOString().split('T')[0];
+    }
+
     saveLeads();
     renderActivityLog(currentLeadId);
     showToast(`Lead moved to ${stageName}`);
+    renderDailyMission();
   }
 }
 
@@ -298,7 +388,6 @@ function openWAFromModal() { openWA(currentLeadId); }
 function generateForLeadFromModal() { generateForLead(currentLeadId).then(() => renderActivityLog(currentLeadId)); }
 
 function updateStats() {
-  const today = new Date().toISOString().split('T')[0];
   const capturedRevenue = leads
     .filter(l => l.status === 'closed' && l.dealValue)
     .reduce((sum, l) => sum + parseFloat(l.dealValue), 0);
@@ -306,6 +395,31 @@ function updateStats() {
   document.getElementById('statTotal').textContent = leads.length;
   document.getElementById('statHot').textContent = leads.filter(l => l.hot).length;
   document.getElementById('statRevenue').textContent = `₹${capturedRevenue.toLocaleString()}`;
+}
+
+function renderDailyMission() {
+  const missionBox = document.getElementById('dailyMissionBox');
+  if (!missionBox) return;
+
+  const today = new Date().toISOString().split('T')[0];
+  const followUps = leads.filter(l => l.followUpDate === today && l.status !== 'closed');
+  const hotLeads = leads.filter(l => l.status === 'new' && l.hot);
+  const outreachesToday = leads.filter(l => {
+    const sentActivity = l.activities?.find(a => a.action.includes('Outreach executed') && a.date.startsWith(today));
+    return !!sentActivity;
+  }).length;
+
+  missionBox.innerHTML = `
+    <div class="mission-header">
+      <span>TODAY'S MISSION</span>
+      <span>${new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+    </div>
+    <div class="mission-body">
+      ${followUps.length > 0 ? `<div class="mission-item">📤 Follow up with: ${followUps[0].name} ${followUps.length > 1 ? `(+${followUps.length - 1} more)` : ''}</div>` : '<div class="mission-item" style="color:var(--text-muted)">✅ No follow-ups due today</div>'}
+      ${hotLeads.length > 0 ? `<div class="mission-item">🔥 ${hotLeads.length} hot leads waiting for first message</div>` : ''}
+      <div class="mission-item" style="margin-top:0.5rem; font-weight:700;">🎯 Goal: 5 outreaches today · ${outreachesToday} done</div>
+    </div>
+  `;
 }
 
 function showToast(msg) {
@@ -334,7 +448,8 @@ function clearLeads() {
     saveLeads();
     renderAllLeads();
     showToast('Intelligence database purged.');
+    renderDailyMission();
   }
 }
 
-window.onload = () => { renderAllLeads(); };
+window.onload = () => { initLeads(); };
